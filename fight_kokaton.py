@@ -172,7 +172,8 @@ def main():
     bird = Bird((300, 200))
     # bomb = Bomb((255, 0, 0), 10)
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
-    beam = None  # ゲーム初期化時にはビームは存在しない
+    # beam = None  # ゲーム初期化時にはビームは存在しない
+    beams = []  #演習2 複数扱うための空リスト
     score = Score()  # Scoreインスタンスの生成
     clock = pg.time.Clock()
     tmr = 0
@@ -182,7 +183,8 @@ def main():
                 return
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
                 # スペースキー押下でBeamクラスのインスタンス生成
-                beam = Beam(bird)            
+                # beam = Beam(bird)
+                beams.append(Beam(bird))  #複数扱う場合
         screen.blit(bg_img, [0, 0])
 
         for bomb in bombs:
@@ -197,20 +199,27 @@ def main():
                 return
 
         for i, bomb in enumerate(bombs):
-            if beam is not None:
-                if beam.rct.colliderect(bomb.rct):  # 爆弾を打ち落とせた時
-                    score.score += 1  # スコアアップ
-                    bird.change_img(6, screen)  # こうかとんが喜ぶ画像に切り替える
-                    beam = None
-                    bombs[i] = None
-                    pg.display.update()
+            if bomb is not None:
+                for j, beam in enumerate(beams):
+                    if beam is not None:
+                        if beam.rct.colliderect(bomb.rct):  # 爆弾を打ち落とせた時
+                            score.score += 1  # スコアアップ
+                            bird.change_img(6, screen)  # こうかとんが喜ぶ画像に切り替える
+                            # beam = None
+                            beams[j] = None
+                            bombs[i] = None
+                            pg.display.update()
 
         bombs = [bomb for bomb in bombs if bomb is not None]
+        beams = [beam for beam in beams if beam is not None]  # 要素がNoneでないものだけのリストに更新
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
-        if beam is not None:
-            beam.update(screen)  # beamがNoneでない場合 
+        for i, beam in enumerate(beams):
+            beam.update(screen)
+            if check_bound(beam.rct) != (True, True):
+                beams[i] = None
+        beams = [beam for beam in beams if beam is not None]  # 要素がNoneでないものだけのリストに更新
         for bomb in bombs:
             bomb.update(screen)  # beamがNoneでない場合
         score.update(screen)  # score描画
