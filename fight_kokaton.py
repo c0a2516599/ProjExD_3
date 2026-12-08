@@ -165,6 +165,35 @@ class Score:
         screen.blit(self.img, self.rct)
 
 
+class Explosion:
+    """
+    爆発エフェクトに関するクラス
+    """
+    def __init__(self, bomb: 'Bomb'):
+        """
+        爆発画像と表示位置
+        引数 bomb : 爆発する爆弾（Bombインスタンス）
+        """
+        self.imgs = []
+        img = pg.image.load("fig/explosion.gif")
+        self.imgs.append(img)
+        self.imgs.append(pg.transform.flip(img, True, True))  # 上下左右を反転したSurface
+        self.rct = self.imgs[0].get_rect()
+        self.rct.center = bomb.rct.center
+        self.life = 10
+
+    def update(self, screen: pg.Surface):
+        """
+        爆発エフェクトを更新する
+        引数 screen：画面Surface
+        """
+        self.life -= 1
+        if self.life > 0:
+            screen.blit(self.imgs[self.life % 2], self.rct)
+
+
+
+
 def main():
     pg.display.set_caption("たたかえ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))    
@@ -175,6 +204,7 @@ def main():
     # beam = None  # ゲーム初期化時にはビームは存在しない
     beams = []  #演習2 複数扱うための空リスト
     score = Score()  # Scoreインスタンスの生成
+    explosions = []  # 演習3 爆発を複数扱うための空リスト
     clock = pg.time.Clock()
     tmr = 0
     while True:
@@ -206,6 +236,7 @@ def main():
                             score.score += 1  # スコアアップ
                             bird.change_img(6, screen)  # こうかとんが喜ぶ画像に切り替える
                             # beam = None
+                            explosions.append(Explosion(bomb))  # 衝突したらインスタンスを生成し追加
                             beams[j] = None
                             bombs[i] = None
                             pg.display.update()
@@ -221,7 +252,10 @@ def main():
                 beams[i] = None
         beams = [beam for beam in beams if beam is not None]  # 要素がNoneでないものだけのリストに更新
         for bomb in bombs:
-            bomb.update(screen)  # beamがNoneでない場合
+            bomb.update(screen)  # bombの更新
+        for explosion in explosions:
+            explosion.update(screen)  # 爆発の更新
+        explosions = [explosion for explosion in explosions if explosion.life > 0]  # lifeが0より大きいものだけのリストに更新
         score.update(screen)  # score描画
         pg.display.update()
         tmr += 1
